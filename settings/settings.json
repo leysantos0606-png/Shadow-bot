@@ -1,0 +1,10 @@
+{
+  "prefix": "!",
+  "NomeDoBot": "Shadow-bot",
+  "NickDono": "Haruki",
+  "numerodono": "",
+  "antiflood": true,
+  "antilink": false,
+  "antipalavrao": false,
+  "antipv": false
+}

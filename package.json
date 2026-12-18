@@ -1,0 +1,20 @@
+{
+  "dependencies": {
+    "@whiskeysockets/baileys": "6.7.22",
+    "pino": "^7.11.0"
+  },
+  "description": "Shadow Bot de WhatsApp \u2014 Shadow Garden",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "ISC",
+  "main": "index.js",
+  "name": "shadow-bot",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "version": "1.0.0",
+  "optionalDependencies": {
+    "sharp": "^0.33.5"
+  }
+}
