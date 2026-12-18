@@ -34,13 +34,22 @@ async function send(ctx) {
   const disponiveis = gifsAdultos.filter((arquivo) => fs.existsSync(arquivo));
   if (!disponiveis.length) return respostaSegura(ctx);
   const arquivo = disponiveis[Math.floor(Math.random() * disponiveis.length)];
+  const alvo = ctx.mentioned?.[0];
+  const rotulo = async (jid) => {
+    if (!jid) return null;
+    if (String(jid).endsWith('@s.whatsapp.net')) return '@' + String(jid).split('@')[0];
+    if (ctx.isGroup) { try { const meta = await ctx.client.groupMetadata(ctx.from); const part = meta.participants.find((p) => p.id === jid || p.lid === jid); const fone = part?.phoneNumber || part?.jid; if (fone && String(fone).endsWith('@s.whatsapp.net')) return '@' + String(fone).split('@')[0]; } catch {} }
+    return null;
+  };
+  const quem = await rotulo(ctx.senderAlt && String(ctx.senderAlt).endsWith('@s.whatsapp.net') ? ctx.senderAlt : ctx.sender);
+  const quemAlvo = await rotulo(alvo);
+  const caption = alvo
+    ? `😈🔥 ${quem || ctx.pushname || 'Alguém'} ${ctx.comando} ${quemAlvo || 'você'}!`
+    : `😈🔥 ${quem || ctx.pushname || 'Alguém'} ${ctx.comando}!`;
+  const mentions = [ctx.sender, alvo].filter(Boolean);
   await ctx.client.sendMessage(
     ctx.from,
-    {
-      video: fs.readFileSync(arquivo),
-      gifPlayback: true,
-      caption: `🔞 ${ctx.comando} · Shadow Garden\nGIF adulto não explícito. Respeite consentimento e maiores de 18 anos.`,
-    },
+    { video: fs.readFileSync(arquivo), gifPlayback: true, caption, mentions },
     { quoted: ctx.info }
   );
   return true;
