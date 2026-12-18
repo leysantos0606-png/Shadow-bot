@@ -1,7 +1,15 @@
 // Camada +18 do Shadow-bot.
 // Os nomes dos comandos permanecem no menu para compatibilidade, mas este projeto
 // não distribui pornografia, nudes ou material íntimo de pessoas reais.
+const fs = require('fs');
+const path = require('path');
 const { menu18 } = require('../menus/menu');
+
+const gifsAdultos = [
+  'sensual-neon.gif',
+  'rosas-sombrias.gif',
+  'luzes-rubi.gif',
+].map((nome) => path.join(__dirname, '../arquivos/gifs', nome));
 
 const aliasesHentai = new Set(['gangbang', 'hentai', 'ass', 'bdsm', 'cuckold', 'blowjob', 'cum', 'comer', 'foder', 'sexo', 'transar', 'boquete', 'mamada', 'punheta', 'suruba']);
 const photoCommands = new Set([
@@ -23,7 +31,18 @@ function respostaSegura(ctx) {
 }
 
 async function send(ctx) {
-  await respostaSegura(ctx);
+  const disponiveis = gifsAdultos.filter((arquivo) => fs.existsSync(arquivo));
+  if (!disponiveis.length) return respostaSegura(ctx);
+  const arquivo = disponiveis[Math.floor(Math.random() * disponiveis.length)];
+  await ctx.client.sendMessage(
+    ctx.from,
+    {
+      video: fs.readFileSync(arquivo),
+      gifPlayback: true,
+      caption: `🔞 ${ctx.comando} · Shadow Garden\nGIF adulto não explícito. Respeite consentimento e maiores de 18 anos.`,
+    },
+    { quoted: ctx.info }
+  );
   return true;
 }
 
