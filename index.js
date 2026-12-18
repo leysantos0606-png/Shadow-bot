@@ -13,6 +13,23 @@ function analisar(body){
  const partes=conteudo.split(/\s+/);const comando=partes.shift().toLowerCase();
  return{comando,args:partes,x:partes.join(' ')};
 }
+
+function numeroDeJid(jid){const m=String(jid||'').match(/^(\d+)(?::\d+)?@(s\.whatsapp\.net|lid)$/);return m?m[1]:''}
+function salvarConfig(){const arq=path.join(__dirname,'config.json');const tmp=arq+'.tmp';fs.writeFileSync(tmp,JSON.stringify(config,null,2)+'\n');fs.renameSync(tmp,arq)}
+function virarDono({cfg=config,sender,senderAlt,pushname='',mentioned=[],args=[],salvar=salvarConfig}={}){
+ const remetente=numeroDeJid(senderAlt)||numeroDeJid(sender);
+ if(!remetente)return'❌ Não consegui identificar seu número.';
+ const atual=String(cfg.numero_dono||'').replace(/\D/g,'');
+ if(!atual){
+  cfg.numero_dono=remetente;if(pushname)cfg.dono=pushname;salvar();
+  return`👑 Agora você é o dono do ${nomeBot}.`;
+ }
+ if(remetente!==atual)return'⛔ Já tem dono. Só o dono atual pode transferir.';
+ const alvo=numeroDeJid(mentioned[0])||String(args[0]||'').replace(/\D/g,'');
+ if(!/^\d{10,15}$/.test(alvo))return`Use: ${prefix}virardono @pessoa ou ${prefix}virardono 5511999999999`;
+ cfg.numero_dono=alvo;salvar();
+ return`👑 Dono transferido para ${alvo}.`;
+}
 function agendar(motivo){if(timer)return;tentativas++;const espera=Math.min(60000,2000*2**Math.min(tentativas-1,5));console.log(`Reconectando em ${espera/1000}s (${motivo})`);timer=setTimeout(()=>{timer=null;StartShadow().catch(e=>{console.error(e);agendar('falha')})},espera);}
 async function pedirNumero(){const rl=readline.createInterface({input:process.stdin,output:process.stdout});try{return await new Promise(r=>rl.question('Digite seu número:\n',r))}finally{rl.close()}}
 async function StartShadow(){
@@ -35,7 +52,7 @@ async function StartShadow(){
    try{
     const info=messages?.[0];if(!info?.message||info.key?.fromMe)return;
     const from=info.key?.remoteJid;if(!from||from==='status@broadcast')return;
-    const isGroup=from.endsWith('@g.us');const sender=isGroup?info.key?.participant:from;
+    const isGroup=from.endsWith('@g.us');const sender=isGroup?info.key?.participant:from;const senderAlt=isGroup?info.key?.participantAlt:info.key?.remoteJidAlt;
     const body=extrairTexto(info);const grupos=store.load('grupos');const g=grupos[from]||{};
     // anti-flood: 8 msgs/10s por pessoa
     const now=Date.now();const key=from+':'+sender;const arr=(flood.get(key)||[]).filter(t=>now-t<10000);arr.push(now);flood.set(key,arr);
@@ -44,12 +61,12 @@ async function StartShadow(){
     if(isGroup&&(g.antipalavrao||g['antipalavrão'])&&/\b(merda|porra|caralho|fdp)\b/i.test(body)){try{await client.sendMessage(from,{delete:info.key})}catch{}return}
     const{comando,args,x}=analisar(body);if(!comando)return;
     const mentioned=info.message?.extendedTextMessage?.contextInfo?.mentionedJid||[];
-    const ctx={client,info,from,sender,isGroup,pushname:info.pushName||'',comando,args,x,prefix,config,mentioned,startedAt:Date.now(),reply:t=>client.sendMessage(from,{text:String(t)},{quoted:info})};
-    await handle(ctx);
+    const ctx={client,info,from,sender,senderAlt,isGroup,pushname:info.pushName||'',comando,args,x,prefix,config,mentioned,startedAt:Date.now(),reply:t=>client.sendMessage(from,{text:String(t)},{quoted:info})};
+    if(comando==='virardono'){await ctx.reply(virarDono(ctx));return}await handle(ctx);
    }catch(e){console.error('Erro mensagem:',e?.message||e)}
   });
   return client;
  }finally{iniciando=false}
 }
 if(require.main===module)StartShadow().catch(e=>{console.error(e);agendar('inicialização')});
-module.exports={StartShadow,extrairTexto,analisar};
+module.exports={StartShadow,extrairTexto,analisar,virarDono};
