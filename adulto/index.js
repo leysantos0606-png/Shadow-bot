@@ -30,22 +30,45 @@ function respostaSegura(ctx) {
   );
 }
 
+const frases = {
+  comer: ['puxou {alvo} pra bem perto e não deixou escapar', 'encurralou {alvo} com aquele olhar que dispensa palavras', 'pegou {alvo} de jeito e o clima pegou fogo'],
+  foder: ['deixou {alvo} sem fôlego e pedindo mais', 'fez {alvo} perder a pose todinha', 'tirou {alvo} do sério do melhor jeito'],
+  sexo: ['e {alvo} sumiram pra um cantinho só deles', 'chamou {alvo} pra perto e o resto virou história', 'e {alvo} deixaram o clima falar por eles'],
+  transar: ['e {alvo} foram direto ao ponto, sem enrolação', 'puxou {alvo} pela cintura e não soltou mais', 'e {alvo} incendiaram a noite'],
+  boquete: ['deixou {alvo} de joelhos e sem palavras', 'fez {alvo} esquecer até o próprio nome', 'deixou {alvo} implorando por mais'],
+  mamada: ['deixou {alvo} sem ar e sem juízo', 'fez {alvo} perder o controle todinho', 'deixou {alvo} querendo repetir a dose'],
+  punheta: ['deixou {alvo} na maior tentação', 'provocou {alvo} até não aguentar mais', 'fez {alvo} suar frio de vontade'],
+  suruba: ['chamou {alvo} pra bagunça e ninguém ficou de fora', 'armou a maior confusão com {alvo} no meio', 'e {alvo} transformaram a noite em lenda'],
+  gangbang: ['e a turma toda cercou {alvo}', 'juntou todo mundo em volta de {alvo}', 'fez {alvo} virar o centro das atenções'],
+  hentai: ['mostrou pra {alvo} umas cenas bem safadas', 'chamou {alvo} pra ver um hentai juntinhos', 'deixou {alvo} vidrado na tela'],
+  ass: ['não tirou os olhos de {alvo}', 'ficou babando em {alvo}', 'elogiou {alvo} do jeito mais safado'],
+  bdsm: ['amarrou {alvo} e assumiu o controle', 'deixou {alvo} totalmente nas mãos dele', 'mandou em {alvo} sem pedir licença'],
+  cuckold: ['ficou só olhando {alvo} se divertir', 'assistiu {alvo} de camarote, morrendo de ciúme', 'viu {alvo} com outro e ficou maluco'],
+  blowjob: ['deixou {alvo} de boca aberta', 'fez {alvo} perder o fôlego', 'deixou {alvo} pedindo bis'],
+  cum: ['deixou {alvo} todo melado de vontade', 'fez {alvo} chegar no limite', 'deixou {alvo} nas nuvens'],
+};
+const frasesGerais = ['provocou {alvo} até o clima esquentar', 'deixou {alvo} todo arrepiado', 'chamou {alvo} pra perto e o resto é segredo'];
+
 async function send(ctx) {
   const disponiveis = gifsAdultos.filter((arquivo) => fs.existsSync(arquivo));
   if (!disponiveis.length) return respostaSegura(ctx);
   const arquivo = disponiveis[Math.floor(Math.random() * disponiveis.length)];
   const alvo = ctx.mentioned?.[0];
-  const rotulo = async (jid) => {
+  let participantes = [];
+  if (ctx.isGroup) { try { participantes = (await ctx.client.groupMetadata(ctx.from)).participants || []; } catch {} }
+  const nomeDe = (jid) => {
     if (!jid) return null;
-    if (String(jid).endsWith('@s.whatsapp.net')) return '@' + String(jid).split('@')[0];
-    if (ctx.isGroup) { try { const meta = await ctx.client.groupMetadata(ctx.from); const part = meta.participants.find((p) => p.id === jid || p.lid === jid); const fone = part?.phoneNumber || part?.jid; if (fone && String(fone).endsWith('@s.whatsapp.net')) return '@' + String(fone).split('@')[0]; } catch {} }
-    return null;
+    const part = participantes.find((p) => [p.id, p.lid, p.jid, p.phoneNumber].includes(jid));
+    const nome = part?.notify || part?.name || part?.verifiedName;
+    return nome ? String(nome).trim() : null;
   };
-  const quem = await rotulo(ctx.senderAlt && String(ctx.senderAlt).endsWith('@s.whatsapp.net') ? ctx.senderAlt : ctx.sender);
-  const quemAlvo = await rotulo(alvo);
+  const quem = nomeDe(ctx.sender) || nomeDe(ctx.senderAlt) || ctx.pushname || 'Alguém';
+  const quemAlvo = nomeDe(alvo) || 'você';
+  const opcoes = frases[ctx.comando] || frasesGerais;
+  const frase = opcoes[Math.floor(Math.random() * opcoes.length)].replace('{alvo}', `*${quemAlvo}*`);
   const caption = alvo
-    ? `😈🔥 ${quem || ctx.pushname || 'Alguém'} ${ctx.comando} ${quemAlvo || 'você'}!`
-    : `😈🔥 ${quem || ctx.pushname || 'Alguém'} ${ctx.comando}!`;
+    ? `😈🔥 *${quem}* ${frase}!`
+    : `😈🔥 *${quem}* entrou no clima do Shadow Garden!`;
   const mentions = [ctx.sender, alvo].filter(Boolean);
   await ctx.client.sendMessage(
     ctx.from,
