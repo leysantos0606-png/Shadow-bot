@@ -32,7 +32,7 @@ function virarDono({cfg=config,sender,senderAlt,pushname='',mentioned=[],args=[]
 }
 
 function ehDono({cfg=config,sender,senderAlt}={}){const dono=String(cfg.numero_dono||'').replace(/\D/g,'');return !!dono&&(numeroDeJid(senderAlt)===dono||numeroDeJid(sender)===dono)}
-function reiniciarProcesso(){try{const pai=fs.readFileSync(`/proc/${process.ppid}/cmdline`,'utf8');if(pai.includes('start.sh')){setTimeout(()=>process.exit(0),500);return}}catch{}const filho=spawn(process.execPath,[path.join(__dirname,'index.js')],{cwd:__dirname,detached:true,stdio:'inherit',env:process.env});filho.unref();setTimeout(()=>process.exit(0),500)}
+function reiniciarProcesso({spawnFn=spawn,sair=()=>process.exit(0)}={}){try{const pai=fs.readFileSync(`/proc/${process.ppid}/cmdline`,'utf8');if(pai.includes('start.sh')){setTimeout(sair,500);return}}catch{}try{socketAtual?.end?.()}catch{}const alvo=path.join(__dirname,'index.js');const log=path.join(__dirname,'restart.log');const filho=spawnFn('sh',['-c',`sleep 2; exec \"${process.execPath}\" \"${alvo}\" >> \"${log}\" 2>&1`],{cwd:__dirname,detached:true,stdio:'ignore',env:process.env});filho.unref?.();setTimeout(sair,300)}
 function preservarArquivos(){const guardados=new Map();const guardar=(arq)=>{try{guardados.set(arq,fs.readFileSync(arq))}catch{}};guardar(path.join(__dirname,'config.json'));const db=path.join(__dirname,'database');try{for(const nome of fs.readdirSync(db))guardar(path.join(db,nome))}catch{}return()=>{for(const[arq,conteudo]of guardados){try{fs.mkdirSync(path.dirname(arq),{recursive:true});fs.writeFileSync(arq,conteudo)}catch{}}}}
 async function atualizarBot({executar=execFile}={}){const restaurar=preservarArquivos();try{const saida=await new Promise((resolve,reject)=>executar('git',['pull','--ff-only','origin','main'],{cwd:__dirname,timeout:120000},(erro,stdout,stderr)=>erro?reject(new Error(String(stderr||stdout||erro.message).trim().slice(-500))):resolve(String(stdout||'').trim())));restaurar();const jaAtual=/already up.to.date|já está atualizado/i.test(saida);return{atualizou:!jaAtual,texto:jaAtual?'🖤 Já estou atualizado.':'🖤 Atualizado!'}}catch(e){restaurar();return{atualizou:false,texto:'❌ Não consegui atualizar.'}}}
 function agendar(motivo){if(timer)return;tentativas++;const espera=Math.min(60000,2000*2**Math.min(tentativas-1,5));console.log(`Reconectando em ${espera/1000}s (${motivo})`);timer=setTimeout(()=>{timer=null;StartShadow().catch(e=>{console.error(e);agendar('falha')})},espera);}
@@ -74,4 +74,4 @@ async function StartShadow(){
  }finally{iniciando=false}
 }
 if(require.main===module)StartShadow().catch(e=>{console.error(e);agendar('inicialização')});
-module.exports={StartShadow,extrairTexto,analisar,virarDono,ehDono,atualizarBot};
+module.exports={StartShadow,extrairTexto,analisar,virarDono,ehDono,atualizarBot,reiniciarProcesso};
