@@ -1,4 +1,4 @@
-const fs=require('fs');const path=require('path');const readline=require('readline');const {execFile,spawn}=require('child_process');
+const fs=require('fs');const path=require('path');const readline=require('readline');const {execFile}=require('child_process');
 const {handle,comandos}=require('./lib/commands');const store=require('./lib/store');
 const config=JSON.parse(fs.readFileSync(path.join(__dirname,'config.json'),'utf8'));
 const prefix=config.prefix||'!';const nomeBot=config.nomeBot||'Shadow';
@@ -46,15 +46,12 @@ async function adquirirTrava({arquivo=LOCK,pidAtual=process.pid,vivo=pidVivo,cmd
  return antigo||null;
 }
 function limparTrava({arquivo=LOCK,pidAtual=process.pid}={}){try{if(parseInt(fs.readFileSync(arquivo,'utf8'),10)===pidAtual)fs.unlinkSync(arquivo)}catch{}}
-function reiniciarProcesso({spawnFn=spawn,sair=()=>process.exit(0)}={}){
+function reiniciarProcesso({sair=(c)=>process.exit(c)}={}){
  if(reiniciando)return false;reiniciando=true;
  if(timer){clearTimeout(timer);timer=null}
- try{const pai=cmdline(process.ppid);if(pai.includes('start.sh')){setTimeout(sair,500);return true}}catch{}
  try{socketAtual?.end?.()}catch{}
- let fd='ignore';try{fd=fs.openSync(path.join(__dirname,'restart.log'),'a')}catch{}
- const filho=spawnFn(process.execPath,[path.join(__dirname,'index.js')],{cwd:__dirname,detached:true,stdio:['ignore',fd,fd],env:{...process.env,SHADOW_REINICIO:'1'}});
- filho.unref?.();if(typeof fd==='number'){try{fs.closeSync(fd)}catch{}}
- setTimeout(sair,500);return true;
+ // Supervisor (start.sh, via npm start) religa ao ver saída 42. Sem spawn detached.
+ setTimeout(()=>sair(42),500);return true;
 }
 function preservarArquivos(){const guardados=new Map();const guardar=(arq)=>{try{guardados.set(arq,fs.readFileSync(arq))}catch{}};guardar(path.join(__dirname,'config.json'));const db=path.join(__dirname,'database');try{for(const nome of fs.readdirSync(db))guardar(path.join(db,nome))}catch{}return()=>{for(const[arq,conteudo]of guardados){try{fs.mkdirSync(path.dirname(arq),{recursive:true});fs.writeFileSync(arq,conteudo)}catch{}}}}
 async function atualizarBot({executar=execFile}={}){const restaurar=preservarArquivos();try{const saida=await new Promise((resolve,reject)=>executar('git',['pull','--ff-only','origin','main'],{cwd:__dirname,timeout:120000},(erro,stdout,stderr)=>erro?reject(new Error(String(stderr||stdout||erro.message).trim().slice(-500))):resolve(String(stdout||'').trim())));restaurar();const jaAtual=/already up.to.date|já está atualizado/i.test(saida);return{atualizou:!jaAtual,texto:jaAtual?'🖤 Já estou atualizado.':'🖤 Atualizado!'}}catch(e){restaurar();return{atualizou:false,texto:'❌ Não consegui atualizar.'}}}
