@@ -22,9 +22,9 @@ async function StartShadow(){
   const pino=require('pino');
   const{state,saveCreds}=await useMultiFileAuthState(path.join(__dirname,'sessao'));
   const{version}=await fetchLatestBaileysVersion();
-  const client=makeWASocket({version,auth:state,logger:pino({level:'silent'}),browser:Browsers.ubuntu('Chrome'),printQRInTerminal:false});
+  const client=makeWASocket({version,auth:state,logger:pino({level:'silent'}),browser:Browsers.windows('Chrome'),syncFullHistory:false,markOnlineOnConnect:false,printQRInTerminal:false});
   socketAtual=client;let pairing=false;
-  client.ev.on('creds.update',saveCreds);
+  client.ev.on('creds.update',async()=>{try{await saveCreds()}catch{}});
   client.ev.on('connection.update',async(update)=>{
    const{connection,lastDisconnect,qr}=update||{};
    if(qr&&!client.authState?.creds?.registered&&!client.authState?.creds?.me&&!pairing){pairing=true;try{const numero=String(await pedirNumero()).replace(/\D/g,'');let codigo=await client.requestPairingCode(numero);codigo=codigo?.match(/.{1,4}/g)?.join('-')||codigo;console.log('Código de pareamento:',codigo)}catch(e){pairing=false;console.error(e.message)}}
