@@ -866,5 +866,6 @@
   "suruba",
   "setgif",
   "listagifs",
-  "delgif"
+  "delgif",
+  "limpar"
 ]

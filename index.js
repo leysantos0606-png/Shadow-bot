@@ -3,7 +3,7 @@ const {handle,comandos}=require('./lib/commands');const store=require('./lib/sto
 const config=JSON.parse(fs.readFileSync(path.join(__dirname,'config.json'),'utf8'));
 const prefix=config.prefix||'!';const nomeBot=config.nomeBot||'Shadow';
 const SET=new Set(comandos.map(c=>c.toLowerCase()));
-let socketAtual=null,iniciando=false,timer=null,tentativas=0,reiniciando=false;const LOCK=path.join(__dirname,'.shadow.pid');const flood=new Map();
+let socketAtual=null,iniciando=false,timer=null,tentativas=0,reiniciando=false;const LOCK=path.join(__dirname,'.shadow.pid');const flood=new Map();const enviadas=new Map();
 function extrairTexto(info){const m=info?.message||{};return[m.conversation,m.extendedTextMessage?.text,m.imageMessage?.caption,m.videoMessage?.caption,m.documentMessage?.caption,m.buttonsResponseMessage?.selectedButtonId,m.listResponseMessage?.singleSelectReply?.selectedRowId,m.templateButtonReplyMessage?.selectedId].find(v=>typeof v==='string')||''}
 function analisar(body){
  const texto=String(body||'').trim();let conteudo=null;
@@ -32,6 +32,11 @@ function virarDono({cfg=config,sender,senderAlt,pushname='',mentioned=[],args=[]
 }
 
 function ehDono({cfg=config,sender,senderAlt}={}){const dono=String(cfg.numero_dono||'').replace(/\D/g,'');return !!dono&&(numeroDeJid(senderAlt)===dono||numeroDeJid(sender)===dono)}
+
+function registrarEnviada(from,key){if(!from||!key?.id)return;const arr=enviadas.get(from)||[];if(!arr.some(k=>k.id===key.id))arr.push(key);enviadas.set(from,arr.slice(-100))}
+function rastrearEnvios(client){const orig=client.sendMessage.bind(client);client.sendMessage=async(jid,content,opts)=>{const r=await orig(jid,content,opts);if(!content?.delete&&r?.key)registrarEnviada(jid,r.key);return r};return client}
+async function ehAdminOuDono(ctx){if(ehDono(ctx))return true;if(!ctx.isGroup)return false;try{const meta=await ctx.client.groupMetadata(ctx.from);const ids=new Set([ctx.sender,ctx.senderAlt].filter(Boolean));const nums=new Set([numeroDeJid(ctx.sender),numeroDeJid(ctx.senderAlt)].filter(Boolean));return meta.participants.some(p=>p.admin&&(ids.has(p.id)||ids.has(p.lid)||nums.has(numeroDeJid(p.id))||nums.has(numeroDeJid(p.phoneNumber||p.jid))))}catch{return false}}
+async function limparChat(ctx){if(!ctx.isGroup)return ctx.reply('🖤 Só em grupo.');if(!await ehAdminOuDono(ctx))return ctx.reply('⛔ Só admin ou dono pode limpar.');const n=Math.min(50,Math.max(1,parseInt(ctx.args?.[0],10)||20));const keys=(enviadas.get(ctx.from)||[]).slice(-n);let apagadas=0;for(const key of keys.reverse()){try{await ctx.client.sendMessage(ctx.from,{delete:key});apagadas++}catch{}}enviadas.set(ctx.from,(enviadas.get(ctx.from)||[]).filter(k=>!keys.some(x=>x.id===k.id)));return ctx.client.sendMessage(ctx.from,{text:`🖤 *Shadow Garden*\n🧹 Limpeza feita${apagadas?` · ${apagadas} apagada${apagadas>1?'s':''}`:''}.`})}
 function pidVivo(pid){try{process.kill(pid,0);return true}catch(e){return e.code==='EPERM'}}
 function cmdline(pid){try{return fs.readFileSync(`/proc/${pid}/cmdline`,'utf8').replace(/\0/g,' ')}catch{return''}}
 const dormir=(ms)=>new Promise(r=>setTimeout(r,ms));
@@ -65,7 +70,7 @@ async function StartShadow(){
   const{state,saveCreds}=await useMultiFileAuthState(path.join(__dirname,'sessao'));
   const{version}=await fetchLatestBaileysVersion();
   const client=makeWASocket({version,auth:state,logger:pino({level:'silent'}),browser:Browsers.windows('Chrome'),syncFullHistory:false,markOnlineOnConnect:false,printQRInTerminal:false});
-  socketAtual=client;let pairing=false;
+  socketAtual=rastrearEnvios(client);let pairing=false;
   client.ev.on('creds.update',async()=>{try{await saveCreds()}catch{}});
   client.ev.on('connection.update',async(update)=>{
    const{connection,lastDisconnect,qr}=update||{};
@@ -75,7 +80,7 @@ async function StartShadow(){
   });
   client.ev.on('messages.upsert',async({messages}={})=>{
    try{
-    const info=messages?.[0];if(!info?.message||info.key?.fromMe)return;
+    const info=messages?.[0];if(!info?.message)return;if(info.key?.fromMe){registrarEnviada(info.key.remoteJid,info.key);return}
     const from=info.key?.remoteJid;if(!from||from==='status@broadcast')return;
     const isGroup=from.endsWith('@g.us');const sender=isGroup?info.key?.participant:from;const senderAlt=isGroup?info.key?.participantAlt:info.key?.remoteJidAlt;
     const body=extrairTexto(info);const grupos=store.load('grupos');const g=grupos[from]||{};
@@ -87,11 +92,11 @@ async function StartShadow(){
     const{comando,args,x}=analisar(body);if(!comando)return;
     const mentioned=info.message?.extendedTextMessage?.contextInfo?.mentionedJid||[];
     const ctx={client,info,from,sender,senderAlt,isGroup,pushname:info.pushName||'',comando,args,x,prefix,config,mentioned,startedAt:Date.now(),reply:t=>client.sendMessage(from,{text:String(t)},{quoted:info})};
-    if(comando==='virardono'){await ctx.reply(virarDono(ctx));return}if(comando==='reiniciar'){if(!ehDono(ctx)){await ctx.reply('⛔ Só o dono pode reiniciar.');return}await ctx.reply('🔄 Reiniciando...');reiniciarProcesso();return}if(comando==='atualizar'){if(!ehDono(ctx)){await ctx.reply('⛔ Só o dono pode atualizar.');return}await ctx.reply('⬇️ Atualizando...');const r=await atualizarBot();await ctx.reply(r.texto+(r.atualizou?'\n🔄 Reiniciando...':''));if(r.atualizou)reiniciarProcesso();return}await handle(ctx);
+    if(comando==='limpar'){await limparChat(ctx);return}if(comando==='virardono'){await ctx.reply(virarDono(ctx));return}if(comando==='reiniciar'){if(!ehDono(ctx)){await ctx.reply('⛔ Só o dono pode reiniciar.');return}await ctx.reply('🔄 Reiniciando...');reiniciarProcesso();return}if(comando==='atualizar'){if(!ehDono(ctx)){await ctx.reply('⛔ Só o dono pode atualizar.');return}await ctx.reply('⬇️ Atualizando...');const r=await atualizarBot();await ctx.reply(r.texto+(r.atualizou?'\n🔄 Reiniciando...':''));if(r.atualizou)reiniciarProcesso();return}await handle(ctx);
    }catch(e){console.error('Erro mensagem:',e?.message||e)}
   });
   return client;
  }finally{iniciando=false}
 }
 if(require.main===module){process.on('exit',()=>limparTrava());process.on('SIGTERM',()=>process.exit(0));process.on('SIGINT',()=>process.exit(0));adquirirTrava().then(()=>StartShadow()).catch(e=>{console.error(e);agendar('inicialização')})}
-module.exports={StartShadow,extrairTexto,analisar,virarDono,ehDono,atualizarBot,reiniciarProcesso,adquirirTrava,limparTrava,pidVivo};
+module.exports={limparChat,ehAdminOuDono,registrarEnviada,enviadas,StartShadow,extrairTexto,analisar,virarDono,ehDono,atualizarBot,reiniciarProcesso,adquirirTrava,limparTrava,pidVivo};
