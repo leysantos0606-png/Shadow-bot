@@ -1,4 +1,4 @@
-const fs=require('fs');const path=require('path');const readline=require('readline');
+const fs=require('fs');const path=require('path');const readline=require('readline');const {execFile,spawn}=require('child_process');
 const {handle,comandos}=require('./lib/commands');const store=require('./lib/store');
 const config=JSON.parse(fs.readFileSync(path.join(__dirname,'config.json'),'utf8'));
 const prefix=config.prefix||'!';const nomeBot=config.nomeBot||'Shadow';
@@ -30,6 +30,11 @@ function virarDono({cfg=config,sender,senderAlt,pushname='',mentioned=[],args=[]
  cfg.numero_dono=alvo;salvar();
  return`👑 Dono transferido para ${alvo}.`;
 }
+
+function ehDono({cfg=config,sender,senderAlt}={}){const dono=String(cfg.numero_dono||'').replace(/\D/g,'');return !!dono&&(numeroDeJid(senderAlt)===dono||numeroDeJid(sender)===dono)}
+function reiniciarProcesso(){try{const pai=fs.readFileSync(`/proc/${process.ppid}/cmdline`,'utf8');if(pai.includes('start.sh')){setTimeout(()=>process.exit(0),500);return}}catch{}const filho=spawn(process.execPath,[path.join(__dirname,'index.js')],{cwd:__dirname,detached:true,stdio:'inherit',env:process.env});filho.unref();setTimeout(()=>process.exit(0),500)}
+function preservarArquivos(){const guardados=new Map();const guardar=(arq)=>{try{guardados.set(arq,fs.readFileSync(arq))}catch{}};guardar(path.join(__dirname,'config.json'));const db=path.join(__dirname,'database');try{for(const nome of fs.readdirSync(db))guardar(path.join(db,nome))}catch{}return()=>{for(const[arq,conteudo]of guardados){try{fs.mkdirSync(path.dirname(arq),{recursive:true});fs.writeFileSync(arq,conteudo)}catch{}}}}
+async function atualizarBot({executar=execFile}={}){const restaurar=preservarArquivos();try{const saida=await new Promise((resolve,reject)=>executar('git',['pull','--ff-only'],{cwd:__dirname,timeout:120000},(erro,stdout,stderr)=>erro?reject(new Error(String(stderr||stdout||erro.message).trim().slice(-500))):resolve(String(stdout||'').trim())));restaurar();const jaAtual=/already up.to.date|já está atualizado/i.test(saida);return{atualizou:!jaAtual,texto:jaAtual?'✅ Já estava atualizado.':`✅ Atualizado.\n${saida.slice(-500)}`}}catch(e){restaurar();return{atualizou:false,texto:`❌ Não atualizou: ${e.message}`}}}
 function agendar(motivo){if(timer)return;tentativas++;const espera=Math.min(60000,2000*2**Math.min(tentativas-1,5));console.log(`Reconectando em ${espera/1000}s (${motivo})`);timer=setTimeout(()=>{timer=null;StartShadow().catch(e=>{console.error(e);agendar('falha')})},espera);}
 async function pedirNumero(){const rl=readline.createInterface({input:process.stdin,output:process.stdout});try{return await new Promise(r=>rl.question('Digite seu número:\n',r))}finally{rl.close()}}
 async function StartShadow(){
@@ -62,11 +67,11 @@ async function StartShadow(){
     const{comando,args,x}=analisar(body);if(!comando)return;
     const mentioned=info.message?.extendedTextMessage?.contextInfo?.mentionedJid||[];
     const ctx={client,info,from,sender,senderAlt,isGroup,pushname:info.pushName||'',comando,args,x,prefix,config,mentioned,startedAt:Date.now(),reply:t=>client.sendMessage(from,{text:String(t)},{quoted:info})};
-    if(comando==='virardono'){await ctx.reply(virarDono(ctx));return}await handle(ctx);
+    if(comando==='virardono'){await ctx.reply(virarDono(ctx));return}if(comando==='reiniciar'){if(!ehDono(ctx)){await ctx.reply('⛔ Só o dono pode reiniciar.');return}await ctx.reply('🔄 Reiniciando...');reiniciarProcesso();return}if(comando==='atualizar'){if(!ehDono(ctx)){await ctx.reply('⛔ Só o dono pode atualizar.');return}await ctx.reply('⬇️ Atualizando...');const r=await atualizarBot();await ctx.reply(r.texto+(r.atualizou?'\n🔄 Reiniciando...':''));if(r.atualizou)reiniciarProcesso();return}await handle(ctx);
    }catch(e){console.error('Erro mensagem:',e?.message||e)}
   });
   return client;
  }finally{iniciando=false}
 }
 if(require.main===module)StartShadow().catch(e=>{console.error(e);agendar('inicialização')});
-module.exports={StartShadow,extrairTexto,analisar,virarDono};
+module.exports={StartShadow,extrairTexto,analisar,virarDono,ehDono,atualizarBot};
