@@ -3,7 +3,7 @@ const {handle,comandos}=require('./lib/commands');const store=require('./lib/sto
 const config=JSON.parse(fs.readFileSync(path.join(__dirname,'config.json'),'utf8'));
 const prefix=config.prefix||'!';const nomeBot=config.nomeBot||'Shadow';
 const SET=new Set(comandos.map(c=>c.toLowerCase()));
-let socketAtual=null,iniciando=false,timer=null,tentativas=0;const flood=new Map();
+let socketAtual=null,iniciando=false,timer=null,tentativas=0,reiniciando=false;const LOCK=path.join(__dirname,'.shadow.pid');const flood=new Map();
 function extrairTexto(info){const m=info?.message||{};return[m.conversation,m.extendedTextMessage?.text,m.imageMessage?.caption,m.videoMessage?.caption,m.documentMessage?.caption,m.buttonsResponseMessage?.selectedButtonId,m.listResponseMessage?.singleSelectReply?.selectedRowId,m.templateButtonReplyMessage?.selectedId].find(v=>typeof v==='string')||''}
 function analisar(body){
  const texto=String(body||'').trim();let conteudo=null;
@@ -32,7 +32,30 @@ function virarDono({cfg=config,sender,senderAlt,pushname='',mentioned=[],args=[]
 }
 
 function ehDono({cfg=config,sender,senderAlt}={}){const dono=String(cfg.numero_dono||'').replace(/\D/g,'');return !!dono&&(numeroDeJid(senderAlt)===dono||numeroDeJid(sender)===dono)}
-function reiniciarProcesso({spawnFn=spawn,sair=()=>process.exit(0)}={}){try{const pai=fs.readFileSync(`/proc/${process.ppid}/cmdline`,'utf8');if(pai.includes('start.sh')){setTimeout(sair,500);return}}catch{}try{socketAtual?.end?.()}catch{}const alvo=path.join(__dirname,'index.js');const log=path.join(__dirname,'restart.log');const filho=spawnFn('sh',['-c',`sleep 2; exec \"${process.execPath}\" \"${alvo}\" >> \"${log}\" 2>&1`],{cwd:__dirname,detached:true,stdio:'ignore',env:process.env});filho.unref?.();setTimeout(sair,300)}
+function pidVivo(pid){try{process.kill(pid,0);return true}catch(e){return e.code==='EPERM'}}
+function cmdline(pid){try{return fs.readFileSync(`/proc/${pid}/cmdline`,'utf8').replace(/\0/g,' ')}catch{return''}}
+const dormir=(ms)=>new Promise(r=>setTimeout(r,ms));
+async function esperarMorte(pid,ms,vivo,dormirFn){const fim=Date.now()+ms;while(vivo(pid)&&Date.now()<fim)await dormirFn(100);return !vivo(pid)}
+async function adquirirTrava({arquivo=LOCK,pidAtual=process.pid,vivo=pidVivo,cmd=cmdline,matar=(p,sig)=>process.kill(p,sig),dormirFn=dormir}={}){
+ let antigo=0;try{antigo=parseInt(fs.readFileSync(arquivo,'utf8'),10)||0}catch{}
+ if(antigo&&antigo!==pidAtual&&vivo(antigo)&&/index\.js/.test(cmd(antigo))){
+  try{matar(antigo,'SIGTERM')}catch{}
+  if(!await esperarMorte(antigo,3000,vivo,dormirFn)){try{matar(antigo,'SIGKILL')}catch{}await esperarMorte(antigo,2000,vivo,dormirFn)}
+ }
+ const tmp=arquivo+'.tmp.'+pidAtual;fs.writeFileSync(tmp,String(pidAtual));fs.renameSync(tmp,arquivo);
+ return antigo||null;
+}
+function limparTrava({arquivo=LOCK,pidAtual=process.pid}={}){try{if(parseInt(fs.readFileSync(arquivo,'utf8'),10)===pidAtual)fs.unlinkSync(arquivo)}catch{}}
+function reiniciarProcesso({spawnFn=spawn,sair=()=>process.exit(0)}={}){
+ if(reiniciando)return false;reiniciando=true;
+ if(timer){clearTimeout(timer);timer=null}
+ try{const pai=cmdline(process.ppid);if(pai.includes('start.sh')){setTimeout(sair,500);return true}}catch{}
+ try{socketAtual?.end?.()}catch{}
+ let fd='ignore';try{fd=fs.openSync(path.join(__dirname,'restart.log'),'a')}catch{}
+ const filho=spawnFn(process.execPath,[path.join(__dirname,'index.js')],{cwd:__dirname,detached:true,stdio:['ignore',fd,fd],env:{...process.env,SHADOW_REINICIO:'1'}});
+ filho.unref?.();if(typeof fd==='number'){try{fs.closeSync(fd)}catch{}}
+ setTimeout(sair,500);return true;
+}
 function preservarArquivos(){const guardados=new Map();const guardar=(arq)=>{try{guardados.set(arq,fs.readFileSync(arq))}catch{}};guardar(path.join(__dirname,'config.json'));const db=path.join(__dirname,'database');try{for(const nome of fs.readdirSync(db))guardar(path.join(db,nome))}catch{}return()=>{for(const[arq,conteudo]of guardados){try{fs.mkdirSync(path.dirname(arq),{recursive:true});fs.writeFileSync(arq,conteudo)}catch{}}}}
 async function atualizarBot({executar=execFile}={}){const restaurar=preservarArquivos();try{const saida=await new Promise((resolve,reject)=>executar('git',['pull','--ff-only','origin','main'],{cwd:__dirname,timeout:120000},(erro,stdout,stderr)=>erro?reject(new Error(String(stderr||stdout||erro.message).trim().slice(-500))):resolve(String(stdout||'').trim())));restaurar();const jaAtual=/already up.to.date|já está atualizado/i.test(saida);return{atualizou:!jaAtual,texto:jaAtual?'🖤 Já estou atualizado.':'🖤 Atualizado!'}}catch(e){restaurar();return{atualizou:false,texto:'❌ Não consegui atualizar.'}}}
 function agendar(motivo){if(timer)return;tentativas++;const espera=Math.min(60000,2000*2**Math.min(tentativas-1,5));console.log(`Reconectando em ${espera/1000}s (${motivo})`);timer=setTimeout(()=>{timer=null;StartShadow().catch(e=>{console.error(e);agendar('falha')})},espera);}
@@ -51,7 +74,7 @@ async function StartShadow(){
    const{connection,lastDisconnect,qr}=update||{};
    if(qr&&!client.authState?.creds?.registered&&!client.authState?.creds?.me&&!pairing){pairing=true;try{const numero=String(await pedirNumero()).replace(/\D/g,'');let codigo=await client.requestPairingCode(numero);codigo=codigo?.match(/.{1,4}/g)?.join('-')||codigo;console.log('Código de pareamento:',codigo)}catch(e){pairing=false;console.error(e.message)}}
    if(connection==='open'){tentativas=0;console.log(`✅ ${nomeBot} conectado`)}
-   if(connection==='close'){const code=lastDisconnect?.error?.output?.statusCode;if(socketAtual===client)socketAtual=null;try{client.ev.removeAllListeners?.()}catch{};if(code===DisconnectReason.loggedOut)console.log('Deslogado ('+code+'). Apague sessao para parear de novo.');else agendar('conexão fechada')}
+   if(connection==='close'){const code=lastDisconnect?.error?.output?.statusCode;if(socketAtual===client)socketAtual=null;try{client.ev.removeAllListeners?.()}catch{};if(code===DisconnectReason.loggedOut)console.log('Deslogado ('+code+'). Apague sessao para parear de novo.');else if(!reiniciando)agendar('conexão fechada')}
   });
   client.ev.on('messages.upsert',async({messages}={})=>{
    try{
@@ -73,5 +96,5 @@ async function StartShadow(){
   return client;
  }finally{iniciando=false}
 }
-if(require.main===module)StartShadow().catch(e=>{console.error(e);agendar('inicialização')});
-module.exports={StartShadow,extrairTexto,analisar,virarDono,ehDono,atualizarBot,reiniciarProcesso};
+if(require.main===module){process.on('exit',()=>limparTrava());process.on('SIGTERM',()=>process.exit(0));process.on('SIGINT',()=>process.exit(0));adquirirTrava().then(()=>StartShadow()).catch(e=>{console.error(e);agendar('inicialização')})}
+module.exports={StartShadow,extrairTexto,analisar,virarDono,ehDono,atualizarBot,reiniciarProcesso,adquirirTrava,limparTrava,pidVivo};
