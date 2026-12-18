@@ -49,10 +49,21 @@ const frases = {
 };
 const frasesGerais = ['provocou {alvo} até o clima esquentar de um jeito perigoso', 'deixou {alvo} todo arrepiado e com a imaginação a mil', 'chamou {alvo} pra perto, sussurrou no ouvido e o resto é segredo'];
 
+function gifCustom(comando) {
+  try {
+    const db = JSON.parse(fs.readFileSync(path.join(__dirname, '../database/gifs-custom.json'), 'utf8'));
+    const item = db?.[comando];
+    if (!item?.file) return null;
+    const arq = path.join(__dirname, '../database/gifs-custom', path.basename(item.file));
+    return fs.existsSync(arq) ? { ...item, path: arq } : null;
+  } catch { return null; }
+}
+
 async function send(ctx) {
+  const custom = gifCustom(ctx.comando);
   const disponiveis = gifsAdultos.filter((arquivo) => fs.existsSync(arquivo));
-  if (!disponiveis.length) return respostaSegura(ctx);
-  const arquivo = disponiveis[Math.floor(Math.random() * disponiveis.length)];
+  if (!custom && !disponiveis.length) return respostaSegura(ctx);
+  const arquivo = custom ? custom.path : disponiveis[Math.floor(Math.random() * disponiveis.length)];
   const alvo = ctx.mentioned?.[0];
   let participantes = [];
   if (ctx.isGroup) { try { participantes = (await ctx.client.groupMetadata(ctx.from)).participants || []; } catch {} }
@@ -79,10 +90,10 @@ async function send(ctx) {
   const mentions = [ctx.sender, alvo].filter(Boolean);
   await ctx.client.sendMessage(
     ctx.from,
-    { video: fs.readFileSync(arquivo), gifPlayback: true, caption, mentions },
+    custom && custom.type === 'image' ? { image: fs.readFileSync(arquivo), caption, mentions } : { video: fs.readFileSync(arquivo), gifPlayback: true, caption, mentions },
     { quoted: ctx.info }
   );
   return true;
 }
 
-module.exports = { menu18, aliasesHentai, photoCommands, videoCommands, send };
+module.exports = { menu18, aliasesHentai, photoCommands, videoCommands, send, gifCustom };
