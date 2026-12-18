@@ -138,6 +138,8 @@ Olá, ${pushname || 'usuário'}.
 ╭━━━⪩ FOTOS ⪨━━━
 │ ${prefix}hentai  ${prefix}ass  ${prefix}bdsm
 │ ${prefix}cuckold  ${prefix}blowjob  ${prefix}cum
+│ ${prefix}comer  ${prefix}foder  ${prefix}sexo  ${prefix}transar
+│ ${prefix}boquete  ${prefix}mamada  ${prefix}punheta  ${prefix}suruba
 │ ${prefix}aline  ${prefix}alifox  ${prefix}alycia
 │ ${prefix}aninha  ${prefix}belle  ${prefix}brenda
 │ ${prefix}cami  ${prefix}carne  ${prefix}celestino

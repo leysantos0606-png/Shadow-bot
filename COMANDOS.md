@@ -816,6 +816,14 @@ Use o prefixo configurado (por padrão `!`).
 - Simih2
 - youtubetalk
 - menu18
+- comer
+- foder
+- sexo
+- transar
+- boquete
+- mamada
+- punheta
+- suruba
 - nsfw
 - gangbang
 - hentai

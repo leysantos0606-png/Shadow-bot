@@ -3,7 +3,7 @@
 // não distribui pornografia, nudes ou material íntimo de pessoas reais.
 const { menu18 } = require('../menus/menu');
 
-const aliasesHentai = new Set(['gangbang', 'hentai', 'ass', 'bdsm', 'cuckold', 'blowjob', 'cum']);
+const aliasesHentai = new Set(['gangbang', 'hentai', 'ass', 'bdsm', 'cuckold', 'blowjob', 'cum', 'comer', 'foder', 'sexo', 'transar', 'boquete', 'mamada', 'punheta', 'suruba']);
 const photoCommands = new Set([
   'aline', 'alifox', 'alycia', 'aninha', 'belle', 'brenda', 'cami', 'carne', 'celestino',
   'clowniac', 'feh', 'giovanna', 'gotica', 'isa', 'isadora', 'lay', 'leticia', 'marina',
