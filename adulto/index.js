@@ -31,23 +31,23 @@ function respostaSegura(ctx) {
 }
 
 const frases = {
-  comer: ['puxou {alvo} pra bem perto e não deixou escapar', 'encurralou {alvo} com aquele olhar que dispensa palavras', 'pegou {alvo} de jeito e o clima pegou fogo'],
-  foder: ['deixou {alvo} sem fôlego e pedindo mais', 'fez {alvo} perder a pose todinha', 'tirou {alvo} do sério do melhor jeito'],
-  sexo: ['e {alvo} sumiram pra um cantinho só deles', 'chamou {alvo} pra perto e o resto virou história', 'e {alvo} deixaram o clima falar por eles'],
-  transar: ['e {alvo} foram direto ao ponto, sem enrolação', 'puxou {alvo} pela cintura e não soltou mais', 'e {alvo} incendiaram a noite'],
-  boquete: ['deixou {alvo} de joelhos e sem palavras', 'fez {alvo} esquecer até o próprio nome', 'deixou {alvo} implorando por mais'],
-  mamada: ['deixou {alvo} sem ar e sem juízo', 'fez {alvo} perder o controle todinho', 'deixou {alvo} querendo repetir a dose'],
-  punheta: ['deixou {alvo} na maior tentação', 'provocou {alvo} até não aguentar mais', 'fez {alvo} suar frio de vontade'],
-  suruba: ['chamou {alvo} pra bagunça e ninguém ficou de fora', 'armou a maior confusão com {alvo} no meio', 'e {alvo} transformaram a noite em lenda'],
-  gangbang: ['e a turma toda cercou {alvo}', 'juntou todo mundo em volta de {alvo}', 'fez {alvo} virar o centro das atenções'],
-  hentai: ['mostrou pra {alvo} umas cenas bem safadas', 'chamou {alvo} pra ver um hentai juntinhos', 'deixou {alvo} vidrado na tela'],
-  ass: ['não tirou os olhos de {alvo}', 'ficou babando em {alvo}', 'elogiou {alvo} do jeito mais safado'],
-  bdsm: ['amarrou {alvo} e assumiu o controle', 'deixou {alvo} totalmente nas mãos dele', 'mandou em {alvo} sem pedir licença'],
-  cuckold: ['ficou só olhando {alvo} se divertir', 'assistiu {alvo} de camarote, morrendo de ciúme', 'viu {alvo} com outro e ficou maluco'],
-  blowjob: ['deixou {alvo} de boca aberta', 'fez {alvo} perder o fôlego', 'deixou {alvo} pedindo bis'],
-  cum: ['deixou {alvo} todo melado de vontade', 'fez {alvo} chegar no limite', 'deixou {alvo} nas nuvens'],
+  comer: ['puxou {alvo} pela cintura, colou o corpo e sussurrou que hoje não tem escapatória', 'encurralou {alvo} na parede com aquele olhar faminto que já diz tudo', 'pegou {alvo} de jeito, mordeu o lábio e o clima virou incêndio'],
+  foder: ['deixou {alvo} sem fôlego, perna tremendo e pedindo pra não parar', 'fez {alvo} perder a pose, o juízo e até o rumo de casa', 'tirou {alvo} do sério do jeito mais gostoso que existe'],
+  sexo: ['e {alvo} sumiram pra um cantinho escuro e voltaram com cara de quem aprontou muito', 'chamou {alvo} pra perto, apagou a luz e o resto é segredo de Estado', 'e {alvo} deixaram a vergonha na porta e o desejo mandar em tudo'],
+  transar: ['e {alvo} foram direto ao ponto, sem rodeio e sem piedade', 'puxou {alvo} pela cintura, grudou sem deixar espaço nem pro ar', 'e {alvo} incendiaram a noite até o vizinho reclamar'],
+  boquete: ['deixou {alvo} de joelhos, olhar pra cima e zero palavras', 'fez {alvo} esquecer o nome, o endereço e a dignidade', 'deixou {alvo} implorando baixinho por mais um pouquinho'],
+  mamada: ['deixou {alvo} sem ar, sem juízo e com vontade de repetir', 'fez {alvo} perder o controle todinho e ainda agradecer', 'deixou {alvo} mordendo o lábio querendo outra dose'],
+  punheta: ['deixou {alvo} na tentação, suando frio e pedindo arrego', 'provocou {alvo} devagarinho até não aguentar mais segurar', 'fez {alvo} tremer só de imaginar o que vem depois'],
+  suruba: ['chamou {alvo} pra bagunça e ninguém saiu inocente dessa', 'armou a maior confusão com {alvo} bem no meio do furacão', 'e {alvo} transformaram a noite numa lenda que ninguém pode contar'],
+  gangbang: ['e a turma toda cercou {alvo} sem deixar rota de fuga', 'juntou todo mundo em volta de {alvo} e o clima explodiu', 'fez {alvo} virar o centro das atenções e das tentações'],
+  hentai: ['mostrou pra {alvo} umas cenas tão safadas que até a tela corou', 'chamou {alvo} pra assistir juntinho, colado e sem piscar', 'deixou {alvo} vidrado, babando e querendo virar personagem'],
+  ass: ['não tirou os olhos de {alvo} nem por um segundo, safado que só', 'ficou babando em {alvo} com cara de quem já imaginou tudo', 'elogiou {alvo} do jeito mais atrevido que a língua permite'],
+  bdsm: ['amarrou {alvo}, assumiu o controle e mandou obedecer caladinho', 'deixou {alvo} totalmente nas mãos dele, rendido e arrepiado', 'mandou em {alvo} sem pedir licença e ainda cobrou um "sim, senhor"'],
+  cuckold: ['ficou só olhando {alvo} se divertir, morrendo de ciúme e de tesão', 'assistiu {alvo} de camarote, babando e sofrendo gostoso', 'viu {alvo} com outro e ficou maluco de vontade'],
+  blowjob: ['deixou {alvo} de boca aberta e sem fôlego pra reclamar', 'fez {alvo} perder o ar e pedir bis com o olhar', 'deixou {alvo} tremendo e implorando pra continuar'],
+  cum: ['deixou {alvo} todo melado de vontade e sem forças', 'fez {alvo} chegar no limite e desabar nas nuvens', 'deixou {alvo} satisfeito, suado e querendo de novo'],
 };
-const frasesGerais = ['provocou {alvo} até o clima esquentar', 'deixou {alvo} todo arrepiado', 'chamou {alvo} pra perto e o resto é segredo'];
+const frasesGerais = ['provocou {alvo} até o clima esquentar de um jeito perigoso', 'deixou {alvo} todo arrepiado e com a imaginação a mil', 'chamou {alvo} pra perto, sussurrou no ouvido e o resto é segredo'];
 
 async function send(ctx) {
   const disponiveis = gifsAdultos.filter((arquivo) => fs.existsSync(arquivo));
@@ -56,19 +56,26 @@ async function send(ctx) {
   const alvo = ctx.mentioned?.[0];
   let participantes = [];
   if (ctx.isGroup) { try { participantes = (await ctx.client.groupMetadata(ctx.from)).participants || []; } catch {} }
-  const nomeDe = (jid) => {
+  const numeroDe = (jid) => {
     if (!jid) return null;
     const part = participantes.find((p) => [p.id, p.lid, p.jid, p.phoneNumber].includes(jid));
-    const nome = part?.notify || part?.name || part?.verifiedName;
-    return nome ? String(nome).trim() : null;
+    const candidatos = [part?.phoneNumber, part?.id, part?.jid, ctx.senderAlt, jid];
+    for (const c of candidatos) {
+      const m = String(c || '').match(/^(\d+)(?::\d+)?@s\.whatsapp\.net$/);
+      if (m) return m[1];
+    }
+    const m = String(jid).match(/^(\d+)(?::\d+)?@s\.whatsapp\.net$/);
+    return m ? m[1] : null;
   };
-  const quem = nomeDe(ctx.sender) || nomeDe(ctx.senderAlt) || ctx.pushname || 'Alguém';
-  const quemAlvo = nomeDe(alvo) || 'você';
+  const numQuem = numeroDe(ctx.sender) || numeroDe(ctx.senderAlt);
+  const numAlvo = numeroDe(alvo);
+  const quem = numQuem ? `@${numQuem}` : (ctx.pushname || 'Alguém');
+  const quemAlvo = numAlvo ? `@${numAlvo}` : 'você';
   const opcoes = frases[ctx.comando] || frasesGerais;
-  const frase = opcoes[Math.floor(Math.random() * opcoes.length)].replace('{alvo}', `*${quemAlvo}*`);
+  const frase = opcoes[Math.floor(Math.random() * opcoes.length)].replace('{alvo}', quemAlvo);
   const caption = alvo
-    ? `😈🔥 *${quem}* ${frase}!`
-    : `😈🔥 *${quem}* entrou no clima do Shadow Garden!`;
+    ? `😈🔥 ${quem} ${frase}!`
+    : `😈🔥 ${quem} entrou no clima do Shadow Garden!`;
   const mentions = [ctx.sender, alvo].filter(Boolean);
   await ctx.client.sendMessage(
     ctx.from,
