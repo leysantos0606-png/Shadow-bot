@@ -62,19 +62,36 @@ function preservarArquivos(){const guardados=new Map();const guardar=(arq)=>{try
 async function atualizarBot({executar=execFile}={}){const restaurar=preservarArquivos();try{const saida=await new Promise((resolve,reject)=>executar('git',['pull','--ff-only','origin','main'],{cwd:__dirname,timeout:120000},(erro,stdout,stderr)=>erro?reject(new Error(String(stderr||stdout||erro.message).trim().slice(-500))):resolve(String(stdout||'').trim())));restaurar();const jaAtual=/already up.to.date|já está atualizado/i.test(saida);return{atualizou:!jaAtual,texto:jaAtual?'🖤 Já estou atualizado.':'🖤 Atualizado!'}}catch(e){restaurar();return{atualizou:false,texto:'❌ Não consegui atualizar.'}}}
 function agendar(motivo){if(timer)return;tentativas++;const espera=Math.min(60000,2000*2**Math.min(tentativas-1,5));console.log(`Reconectando em ${espera/1000}s (${motivo})`);timer=setTimeout(()=>{timer=null;StartShadow().catch(e=>{console.error(e);agendar('falha')})},espera);}
 async function pedirNumero(){const rl=readline.createInterface({input:process.stdin,output:process.stdout});try{return await new Promise(r=>rl.question('Digite seu número:\n',r))}finally{rl.close()}}
+let numeroPareamento='';
+async function obterNumeroPareamento(creds,pedir=pedirNumero){
+ if(creds?.registered||creds?.me)return'';
+ if(numeroPareamento)return numeroPareamento;
+ for(let i=0;i<3;i++){const numero=String(await pedir()).replace(/\D/g,'');if(/^\d{10,15}$/.test(numero)){numeroPareamento=numero;return numero}console.log('Número inválido. Use DDI+DDD+número, só dígitos.')}
+ throw new Error('Número de pareamento inválido.');
+}
+async function solicitarCodigoPareamento(client,numero){
+ let codigo=await client.requestPairingCode(numero);
+ codigo=codigo?.match(/.{1,4}/g)?.join('-')||codigo;
+ console.log('Código de pareamento:',codigo);
+ return codigo;
+}
 async function StartShadow(){
  if(iniciando||socketAtual)return socketAtual;iniciando=true;
  try{
   const{default:makeWASocket,useMultiFileAuthState,fetchLatestBaileysVersion,Browsers,DisconnectReason}=require('@whiskeysockets/baileys');
   const pino=require('pino');
   const{state,saveCreds}=await useMultiFileAuthState(path.join(__dirname,'sessao'));
+  // Pede o número UMA vez, antes de abrir o socket: pedir depois do QR fazia
+  // o socket fechar enquanto a pessoa digitava e cada reconnect pedia de novo.
+  const numero=await obterNumeroPareamento(state.creds);
   const{version}=await fetchLatestBaileysVersion();
   const client=makeWASocket({version,auth:state,logger:pino({level:'silent'}),browser:Browsers.windows('Chrome'),syncFullHistory:false,markOnlineOnConnect:false,printQRInTerminal:false});
   socketAtual=rastrearEnvios(client);let pairing=false;
+  const pedirCodigo=async()=>{if(!numero||pairing||client.authState?.creds?.registered||client.authState?.creds?.me)return;pairing=true;try{await solicitarCodigoPareamento(client,numero)}catch(e){pairing=false;console.error('Erro ao gerar código:',e.message)}};
   client.ev.on('creds.update',async()=>{try{await saveCreds()}catch{}});
   client.ev.on('connection.update',async(update)=>{
    const{connection,lastDisconnect,qr}=update||{};
-   if(qr&&!client.authState?.creds?.registered&&!client.authState?.creds?.me&&!pairing){pairing=true;try{const numero=String(await pedirNumero()).replace(/\D/g,'');let codigo=await client.requestPairingCode(numero);codigo=codigo?.match(/.{1,4}/g)?.join('-')||codigo;console.log('Código de pareamento:',codigo)}catch(e){pairing=false;console.error(e.message)}}
+   if(qr)pedirCodigo();
    if(connection==='open'){tentativas=0;console.log(`✅ ${nomeBot} conectado`)}
    if(connection==='close'){const code=lastDisconnect?.error?.output?.statusCode;if(socketAtual===client)socketAtual=null;try{client.ev.removeAllListeners?.()}catch{};if(code===DisconnectReason.loggedOut)console.log('Deslogado ('+code+'). Apague sessao para parear de novo.');else if(!reiniciando)agendar('conexão fechada')}
   });
@@ -99,4 +116,4 @@ async function StartShadow(){
  }finally{iniciando=false}
 }
 if(require.main===module){process.on('exit',()=>limparTrava());process.on('SIGTERM',()=>process.exit(0));process.on('SIGINT',()=>process.exit(0));adquirirTrava().then(()=>StartShadow()).catch(e=>{console.error(e);agendar('inicialização')})}
-module.exports={limparChat,ehAdminOuDono,registrarEnviada,enviadas,StartShadow,extrairTexto,analisar,virarDono,ehDono,atualizarBot,reiniciarProcesso,adquirirTrava,limparTrava,pidVivo};
+module.exports={limparChat,ehAdminOuDono,registrarEnviada,enviadas,StartShadow,extrairTexto,analisar,virarDono,ehDono,atualizarBot,reiniciarProcesso,adquirirTrava,limparTrava,pidVivo,obterNumeroPareamento,solicitarCodigoPareamento};
