@@ -61,7 +61,7 @@ function reiniciarProcesso({sair=(c)=>process.exit(c)}={}){
 function preservarArquivos(){const guardados=new Map();const guardar=(arq)=>{try{guardados.set(arq,fs.readFileSync(arq))}catch{}};guardar(path.join(__dirname,'config.json'));const db=path.join(__dirname,'database');try{for(const nome of fs.readdirSync(db))guardar(path.join(db,nome))}catch{}return()=>{for(const[arq,conteudo]of guardados){try{fs.mkdirSync(path.dirname(arq),{recursive:true});fs.writeFileSync(arq,conteudo)}catch{}}}}
 async function atualizarBot({executar=execFile}={}){const restaurar=preservarArquivos();try{const saida=await new Promise((resolve,reject)=>executar('git',['pull','--ff-only','origin','main'],{cwd:__dirname,timeout:120000},(erro,stdout,stderr)=>erro?reject(new Error(String(stderr||stdout||erro.message).trim().slice(-500))):resolve(String(stdout||'').trim())));restaurar();const jaAtual=/already up.to.date|já está atualizado/i.test(saida);return{atualizou:!jaAtual,texto:jaAtual?'🖤 Já estou atualizado.':'🖤 Atualizado!'}}catch(e){restaurar();return{atualizou:false,texto:'❌ Não consegui atualizar.'}}}
 function agendar(motivo){if(timer)return;tentativas++;const espera=Math.min(60000,2000*2**Math.min(tentativas-1,5));console.log(`Reconectando em ${espera/1000}s (${motivo})`);timer=setTimeout(()=>{timer=null;StartShadow().catch(e=>{console.error(e);agendar('falha')})},espera);}
-async function pedirNumero(){const rl=readline.createInterface({input:process.stdin,output:process.stdout});try{return await new Promise(r=>rl.question('Digite seu número:\n',r))}finally{rl.close()}}
+async function pedirNumero(){const rl=readline.createInterface({input:process.stdin,output:process.stdout});try{return await new Promise((resolve,reject)=>{let respondeu=false;rl.once('close',()=>{if(!respondeu){const erro=new Error('Entrada fechada antes de digitar o número. Rode npm start num terminal interativo.');erro.code='SHADOW_STDIN_FECHOU';reject(erro)}});rl.question('Digite seu número:\n',resposta=>{respondeu=true;resolve(resposta)})})}finally{rl.close()}}
 let numeroPareamento='';
 async function obterNumeroPareamento(creds,pedir=pedirNumero){
  if(creds?.registered||creds?.me)return'';
@@ -115,5 +115,5 @@ async function StartShadow(){
   return client;
  }finally{iniciando=false}
 }
-if(require.main===module){process.on('exit',()=>limparTrava());process.on('SIGTERM',()=>process.exit(0));process.on('SIGINT',()=>process.exit(0));adquirirTrava().then(()=>StartShadow()).catch(e=>{console.error(e);agendar('inicialização')})}
+if(require.main===module){process.on('exit',()=>limparTrava());process.on('SIGTERM',()=>process.exit(0));process.on('SIGINT',()=>process.exit(0));adquirirTrava().then(()=>StartShadow()).catch(e=>{if(e?.code==='SHADOW_STDIN_FECHOU'){console.error(e.message);process.exit(0)}console.error(e);agendar('inicialização')})}
 module.exports={limparChat,ehAdminOuDono,registrarEnviada,enviadas,StartShadow,extrairTexto,analisar,virarDono,ehDono,atualizarBot,reiniciarProcesso,adquirirTrava,limparTrava,pidVivo,obterNumeroPareamento,solicitarCodigoPareamento};
